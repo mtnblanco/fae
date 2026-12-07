@@ -450,11 +450,13 @@ describe("con la migración aplicada", () => {
       await activar(EMPLEADO, corteEmpleado.id, true);
     });
 
-    it("sigue respetando las reglas de antes (cambio de contraseña pendiente, 1 turno activo)", async () => {
+    it("sigue respetando las reglas de antes (cambio de contraseña pendiente, 2 turnos activos)", async () => {
+      const segundo = await reservar(JUAN, DUENO, ar(MIERCOLES, "10:00"), corteDueno.id);
       await esperarError(
-        reservar(JUAN, DUENO, ar(MIERCOLES, "10:00"), corteDueno.id),
+        reservar(JUAN, DUENO, ar(MIERCOLES, "10:30"), corteDueno.id),
         /turno_activo/,
       );
+      await db.query(`delete from turnos where id = $1`, [segundo.id]);
       await db.query(`update perfiles set debe_cambiar_password = true where id = $1`, [FACUNDO]);
       await esperarError(
         reservar(FACUNDO, DUENO, ar(MIERCOLES, "10:00"), corteDueno.id),

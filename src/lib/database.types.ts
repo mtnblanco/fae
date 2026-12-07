@@ -529,6 +529,19 @@ export type Database = {
           servicio_precio: number | null;
         }[];
       };
+      mis_turnos: {
+        Args: never;
+        Returns: {
+          id: string;
+          barbero_id: string;
+          barbero_nombre: string;
+          inicio: string;
+          fin: string;
+          puede_cancelar: boolean;
+          servicio_nombre: string | null;
+          servicio_precio: number | null;
+        }[];
+      };
       agenda_dia: {
         Args: { p_barbero: string; p_fecha: string };
         Returns: {
@@ -655,7 +668,7 @@ export type HorarioSemanal = Tabla<"horarios_semanales">;
 export type DiaEspecial = Tabla<"dias_especiales">;
 export type FilaAgenda = Public["Functions"]["agenda_dia"]["Returns"][number];
 export type BarberoTurnos = Public["Functions"]["barberos_turnos"]["Returns"][number];
-export type MiTurno = Public["Functions"]["mi_proximo_turno"]["Returns"][number];
+export type MiTurno = Public["Functions"]["mis_turnos"]["Returns"][number];
 export type Servicio = Tabla<"servicios">;
 
 // Cobros

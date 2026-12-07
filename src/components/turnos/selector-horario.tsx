@@ -15,6 +15,7 @@ import {
   partesDia,
   type MomentoDelDia,
 } from "@/lib/turnos/fechas";
+import { TURNOS } from "@/lib/turnos/reglas";
 import { textoServicio } from "@/lib/turnos/servicios";
 import { cn } from "@/lib/utils";
 import { SelectorServicio, type ServicioTurno } from "./selector-servicio";
@@ -99,7 +100,7 @@ export function SelectorHorario({
         solicitudId,
       });
       if (r.ok) {
-        router.push("/turnos/confirmado");
+        router.push(`/turnos/confirmado?id=${r.id}`);
         return;
       }
       toast.error(r.error);
@@ -116,7 +117,7 @@ export function SelectorHorario({
         <CalendarX2 className="mb-4 size-6 text-oro" aria-hidden />
         <p className="font-titulo text-xl text-marfil">Sin horarios libres por ahora</p>
         <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-arena">
-          {barberoNombre} no tiene horarios libres en los próximos 14 días.
+          {barberoNombre} no tiene horarios libres en los próximos {TURNOS.diasVentana} días.
         </p>
         {whatsapp ? (
           <Button asChild variant="oro" className="mt-5">

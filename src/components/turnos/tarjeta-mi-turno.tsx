@@ -2,7 +2,7 @@
 
 import { CalendarPlus, MessageCircle, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 import { cancelarMiTurno } from "@/app/turnos/acciones";
 import { Confirmar } from "@/components/comunes/confirmar";
@@ -23,6 +23,8 @@ import { cn } from "@/lib/utils";
 
 type Props = {
   turnoId: string;
+  /** "Tu próximo turno" o "Tu otro turno". */
+  titulo?: string;
   /** "Vie 24 de oct · 18:30" */
   cuando: string;
   barbero: string;
@@ -38,6 +40,7 @@ type Props = {
 /** "Tu próximo turno": en el carnet y en /turnos. */
 export function TarjetaMiTurno({
   turnoId,
+  titulo = "Tu próximo turno",
   cuando,
   barbero,
   servicio,
@@ -49,6 +52,7 @@ export function TarjetaMiTurno({
   const router = useRouter();
   const { pendiente, ejecutar } = useAccionUnica();
   const [confirmando, setConfirmando] = useState(false);
+  const idTitulo = useId();
 
   const cancelar = () =>
     ejecutar(async () => {
@@ -64,11 +68,11 @@ export function TarjetaMiTurno({
 
   return (
     <section
-      aria-labelledby="titulo-mi-turno"
+      aria-labelledby={idTitulo}
       className={cn("rounded-xl border border-oro/40 bg-ebano p-4", className)}
     >
-      <p id="titulo-mi-turno" className="etiqueta text-oro">
-        Tu próximo turno
+      <p id={idTitulo} className="etiqueta text-oro">
+        {titulo}
       </p>
       <p className="numeros mt-2 font-titulo text-[1.625rem] leading-tight text-marfil">{cuando}</p>
       <p className="mt-1 text-[0.9375rem] text-arena">
@@ -78,8 +82,7 @@ export function TarjetaMiTurno({
 
       <div className="mt-4 grid grid-cols-2 gap-2">
         <Button asChild variant="outline" className="h-12">
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- es un archivo .ics (route handler), no una página: navegación completa a propósito. */}
-          <a href="/turnos/calendario">
+          <a href={`/turnos/calendario?id=${turnoId}`}>
             <CalendarPlus aria-hidden />
             Agendar
           </a>

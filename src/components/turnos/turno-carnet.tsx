@@ -1,16 +1,16 @@
-import { miProximoTurno } from "@/lib/datos/turnos";
+import { misTurnos } from "@/lib/datos/turnos";
 import { TurnoCliente } from "./turno-cliente";
 
 /**
- * Tarjeta de turnos del carnet: "Tu próximo turno" o "Sacá turno".
+ * Turnos del carnet: "Tu próximo turno" (y "Tu otro turno") y "Sacá turno".
  * Si los turnos no estuvieran disponibles (por ejemplo, sin la migración),
  * el carnet se muestra igual, sin esta tarjeta.
  */
 export async function TurnoCarnet({ cliente }: { cliente: string }) {
-  const turno = await miProximoTurno().catch((e: unknown) => {
-    console.error("[turnos] No se pudo cargar el turno del carnet:", e);
+  const turnos = await misTurnos().catch((e: unknown) => {
+    console.error("[turnos] No se pudieron cargar los turnos del carnet:", e);
     return undefined;
   });
-  if (turno === undefined) return null;
-  return <TurnoCliente turno={turno} cliente={cliente} />;
+  if (turnos === undefined) return null;
+  return <TurnoCliente turnos={turnos} cliente={cliente} />;
 }

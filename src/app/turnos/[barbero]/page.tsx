@@ -10,7 +10,7 @@ import { requireCliente } from "@/lib/auth";
 import {
   barberosConTurnos,
   horariosLibres,
-  miProximoTurno,
+  misTurnos,
   serviciosDeBarbero,
 } from "@/lib/datos/turnos";
 import { hoyISO } from "@/lib/fechas";
@@ -23,13 +23,13 @@ export default async function PaginaTurnoConBarbero({ params }: PageProps<"/turn
   if (!z.uuid().safeParse(id).success) notFound();
   await requireCliente();
 
-  const [turno, barberos, libres, servicios] = await Promise.all([
-    miProximoTurno(),
+  const [turnos, barberos, libres, servicios] = await Promise.all([
+    misTurnos(),
     barberosConTurnos(),
     horariosLibres(id),
     serviciosDeBarbero(id, { soloActivos: true }),
   ]);
-  if (turno) redirect(RUTAS.turnos);
+  if (turnos.length >= TURNOS.maxTurnosPorCliente) redirect(RUTAS.turnos);
   const barbero = barberos.find((b) => b.id === id);
   if (!barbero) notFound();
 

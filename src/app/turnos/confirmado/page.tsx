@@ -4,16 +4,21 @@ import { redirect } from "next/navigation";
 import { SEDE } from "@/components/turnos/turno-cliente";
 import { Button } from "@/components/ui/button";
 import { requireCliente } from "@/lib/auth";
-import { miProximoTurno } from "@/lib/datos/turnos";
+import { misTurnos } from "@/lib/datos/turnos";
 import { RUTAS } from "@/lib/rutas";
 import { diaLargo, fechaTurno, horaTurno } from "@/lib/turnos/fechas";
 import { textoServicio } from "@/lib/turnos/servicios";
 
 export const metadata = { title: "Turno confirmado" };
 
-export default async function PaginaTurnoConfirmado() {
+export default async function PaginaTurnoConfirmado({
+  searchParams,
+}: PageProps<"/turnos/confirmado">) {
   const { perfil } = await requireCliente();
-  const turno = await miProximoTurno();
+  const { id } = await searchParams;
+  const turnos = await misTurnos();
+  // El que se acaba de reservar (viene en ?id=); si no, el próximo.
+  const turno = turnos.find((t) => t.id === id) ?? turnos[0];
   if (!turno) redirect(RUTAS.turnos);
   const nombre = perfil.nombre.split(" ")[0];
   const servicio = textoServicio(turno.servicio_nombre, turno.servicio_precio);
@@ -37,8 +42,7 @@ export default async function PaginaTurnoConfirmado() {
       </div>
       <div className="grid grid-cols-1 gap-3">
         <Button asChild variant="oro" size="lg" className="h-14">
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- es un archivo .ics (route handler), no una página: navegación completa a propósito. */}
-          <a href="/turnos/calendario">
+          <a href={`/turnos/calendario?id=${turno.id}`}>
             <CalendarPlus aria-hidden />
             Agregar a mi calendario
           </a>

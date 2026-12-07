@@ -3,9 +3,10 @@ import { mensajeDeErrorDb } from "@/lib/errores";
 /** Mensajes de los errores de las funciones SQL de turnos. */
 const MENSAJES_TURNOS: Record<string, string> = {
   horario_ocupado: "Ese horario se acaba de ocupar. Elegí otro.",
-  turno_activo: "Ya tenés un turno reservado. Para sacar otro, primero cancelá el que tenés.",
+  turno_activo: "Ya tenés 2 turnos reservados. Para sacar otro, primero cancelá uno.",
+  turno_superpuesto: "Ya tenés un turno en ese horario. Elegí otro.",
   turno_muy_pronto: "Los turnos se sacan con al menos 1 hora de anticipación. Elegí otro horario.",
-  turno_fuera_de_ventana: "Por ahora se pueden sacar turnos hasta 14 días adelante.",
+  turno_fuera_de_ventana: "Por ahora se pueden sacar turnos hasta 15 días adelante.",
   horario_invalido: "Ese horario ya no está disponible. Elegí otro.",
   horario_pasado: "Ese horario ya pasó.",
   barbero_inexistente: "No encontramos a ese barbero.",

@@ -2,20 +2,21 @@ import { ArrowLeft, CalendarX2, ChevronRight, MessageCircle } from "lucide-react
 import Link from "next/link";
 import { EstadoVacio } from "@/components/comunes/estado-vacio";
 import { AvatarBarbero } from "@/components/turnos/avatar-barbero";
-import { TurnoCliente } from "@/components/turnos/turno-cliente";
+import { TurnosCliente } from "@/components/turnos/turno-cliente";
 import { Button } from "@/components/ui/button";
 import { sitio } from "@/config/site";
 import { requireCliente } from "@/lib/auth";
-import { barberosConTurnos, miProximoTurno, preciosDesde } from "@/lib/datos/turnos";
+import { barberosConTurnos, misTurnos, preciosDesde } from "@/lib/datos/turnos";
 import { formatearPesos } from "@/lib/dinero";
 import { hoyISO } from "@/lib/fechas";
 import { RUTAS, rutaTurnosBarbero } from "@/lib/rutas";
 import { cuandoTurno } from "@/lib/turnos/fechas";
+import { TURNOS } from "@/lib/turnos/reglas";
 
 export default async function PaginaTurnos() {
   const { perfil } = await requireCliente();
-  const [turno, barberos, desde] = await Promise.all([
-    miProximoTurno(),
+  const [turnos, barberos, desde] = await Promise.all([
+    misTurnos(),
     barberosConTurnos(),
     preciosDesde(),
   ]);
@@ -32,21 +33,30 @@ export default async function PaginaTurnos() {
         Mi carnet
       </Link>
 
-      {turno ? (
+      {turnos.length >= TURNOS.maxTurnosPorCliente ? (
         <>
           <header>
-            <h1 className="text-[2rem] leading-[1.1] text-marfil">Ya tenés turno, {nombre}</h1>
+            <h1 className="text-[2rem] leading-[1.1] text-marfil">
+              Ya tenés {turnos.length} turnos, {nombre}
+            </h1>
             <p className="mt-2 text-[0.9375rem] text-arena">
-              Para sacar otro, primero cancelá este.
+              Para sacar otro, primero cancelá uno.
             </p>
           </header>
-          <TurnoCliente turno={turno} cliente={perfil.nombre} />
+          <TurnosCliente turnos={turnos} cliente={perfil.nombre} />
         </>
       ) : (
         <>
+          {turnos.length > 0 ? <TurnosCliente turnos={turnos} cliente={perfil.nombre} /> : null}
           <header>
-            <h1 className="text-[2rem] leading-[1.1] text-marfil">Sacá turno</h1>
-            <p className="mt-2 text-[0.9375rem] text-arena">Elegí con quién te cortás.</p>
+            <h1 className="text-[2rem] leading-[1.1] text-marfil">
+              {turnos.length > 0 ? "Sacá otro turno" : "Sacá turno"}
+            </h1>
+            <p className="mt-2 text-[0.9375rem] text-arena">
+              {turnos.length > 0
+                ? `Podés tener hasta ${TURNOS.maxTurnosPorCliente} turnos a la vez. Elegí con quién.`
+                : "Elegí con quién te cortás."}
+            </p>
           </header>
 
           {barberos.length === 0 ? (

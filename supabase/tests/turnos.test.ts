@@ -224,12 +224,12 @@ describe("generación de horarios libres", () => {
     ]);
   });
 
-  it("ofrece 14 días (hoy y 13 más) y nada después", async () => {
+  it("ofrece 15 días (hoy y 14 más) y nada después", async () => {
     const todos = await libres(EMPLEADO);
     const ultimo = todos.at(-1)!;
-    // El 15/11 es domingo: el último día con horarios es el sábado 14/11.
-    expect(ultimo).toBe(ar("2026-11-14", "20:00"));
-    expect(todos.every((t) => t < ar("2026-11-16", "00:00"))).toBe(true);
+    // El último día es el lunes 16/11.
+    expect(ultimo).toBe(ar("2026-11-16", "20:00"));
+    expect(todos.every((t) => t < ar("2026-11-17", "00:00"))).toBe(true);
   });
 
   it("no devuelve quién reservó ni otra información", async () => {
@@ -317,8 +317,17 @@ describe("reservar (cliente)", () => {
     expect(await libres(EMPLEADO, MANANA)).toContain(ar(MANANA, "12:00"));
   });
 
-  it("un cliente tiene 1 solo turno futuro activo", async () => {
-    await esperarError(reservar(JUAN, EMPLEADO, ar(MANANA, "17:00")), /turno_activo/);
+  it("un cliente tiene hasta 2 turnos futuros activos, que no se pisan", async () => {
+    // El mismo horario que ya tiene (con otra solicitud): se pisaría con el suyo.
+    await esperarError(reservar(JUAN, EMPLEADO, ar(MANANA, "10:00")), /turno_superpuesto/);
+    const segundo = await reservar(JUAN, EMPLEADO, ar(MANANA, "18:00"));
+    expect(segundo.estado).toBe("reservado");
+    const mios = await conRol(como(JUAN), () =>
+      filas<{ id: string }>(`select * from mis_turnos()`),
+    );
+    expect(mios.map((t) => t.id)).toEqual([turnoJuan, segundo.id]);
+    await esperarError(reservar(JUAN, EMPLEADO, ar(MANANA, "19:00")), /turno_activo/);
+    await cancelar(JUAN, segundo.id);
   });
 
   it("exige 1 hora de anticipación (justo 1 hora, sí)", async () => {
@@ -341,19 +350,19 @@ describe("reservar (cliente)", () => {
     expect(t.estado).toBe("reservado");
   });
 
-  it("reserva hasta 13 días adelante, no 14", async () => {
+  it("reserva hasta 14 días adelante, no 15", async () => {
     await conRol(como(EMPLEADO), () =>
       db.query(`select guardar_dia_especial($1, $2, $3)`, [
         EMPLEADO,
-        "2026-11-16",
+        "2026-11-17",
         JSON.stringify([{ desde: "10:00", hasta: "11:00", duracion_min: 60 }]),
       ]),
     );
     await esperarError(
-      reservar(LUCAS, EMPLEADO, ar("2026-11-16", "10:00")),
+      reservar(LUCAS, EMPLEADO, ar("2026-11-17", "10:00")),
       /turno_fuera_de_ventana/,
     );
-    const t = await reservar(LUCAS, EMPLEADO, ar("2026-11-14", "10:00"));
+    const t = await reservar(LUCAS, EMPLEADO, ar("2026-11-16", "10:00"));
     expect(t.estado).toBe("reservado");
     await cancelar(LUCAS, t.id);
   });
@@ -766,6 +775,34 @@ describe("corte y turno", () => {
     ]);
     await conRol(como(DUENO), () => db.query(`select registrar_corte($1)`, [NICOLAS]));
     await esperarError(cancelar(DUENO, "a3000000-0000-4000-8000-000000000001"), /turno_atendido/);
+  });
+
+  it("un corte sumado más tarde ese mismo día también deja el turno atendido", async () => {
+    // Turno de Lucas el viernes 20/11 a las 10:00; el barbero suma el corte a las 19:30.
+    await db.query(
+      `insert into turnos (id, barbero_id, cliente_id, inicio, fin)
+       values ('a3000000-0000-4000-8000-000000000002', $1, $2, $3, $4)`,
+      [EMPLEADO, LUCAS, ar("2026-11-20", "10:00"), ar("2026-11-20", "10:30")],
+    );
+    const buscar = (fecha: string) =>
+      fila<{ id: string | null }>(`select _turno_para_corte($1, $2, $3) as id`, [
+        LUCAS,
+        fecha,
+        EMPLEADO,
+      ]).then((r) => r.id);
+    // Al otro día, o más de 3 h antes del turno: no.
+    expect(await buscar(ar("2026-11-21", "10:00"))).toBeNull();
+    expect(await buscar(ar("2026-11-20", "06:30"))).toBeNull();
+
+    const corte = await fila<{ id: string }>(
+      `insert into cortes (cliente_id, registrado_por, fecha) values ($1, $2, $3) returning id`,
+      [LUCAS, EMPLEADO, ar("2026-11-20", "19:30")],
+    );
+    expect(
+      await fila(
+        `select estado, corte_id from turnos where id = 'a3000000-0000-4000-8000-000000000002'`,
+      ),
+    ).toEqual({ estado: "atendido", corte_id: corte.id });
   });
 
   it("el límite es de 6 horas justas: a las 18:00 ya no, a las 18:30 sí (son las 12:00)", async () => {

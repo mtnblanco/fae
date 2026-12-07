@@ -5,8 +5,8 @@ import type { MiTurno } from "@/lib/database.types";
 import { hoyISO } from "@/lib/fechas";
 import { RUTAS } from "@/lib/rutas";
 import { etiquetaDia, fechaTurno, horaTurno } from "@/lib/turnos/fechas";
+import { TURNOS } from "@/lib/turnos/reglas";
 import { textoServicio } from "@/lib/turnos/servicios";
-import { cn } from "@/lib/utils";
 import { TarjetaMiTurno } from "./tarjeta-mi-turno";
 
 export const SEDE = sitio.sedes[0] ?? sitio.ciudad;
@@ -24,43 +24,51 @@ export function whatsappTurno(cliente: string, turno: Pick<MiTurno, "inicio" | "
   return `https://wa.me/${sitio.whatsapp}?text=${encodeURIComponent(texto)}`;
 }
 
-/** Tarjeta del turno del cliente (o el acceso para sacar uno). Va en el carnet. */
-export function TurnoCliente({
-  turno,
-  cliente,
-  className,
-}: {
-  turno: MiTurno | null;
-  cliente: string;
-  className?: string;
-}) {
-  if (turno) {
-    return (
-      <TarjetaMiTurno
-        turnoId={turno.id}
-        cuando={cuandoCorto(turno.inicio)}
-        barbero={turno.barbero_nombre}
-        servicio={textoServicio(turno.servicio_nombre, turno.servicio_precio)}
-        sede={SEDE}
-        puedeCancelar={turno.puede_cancelar}
-        whatsapp={whatsappTurno(cliente, turno)}
-        className={className}
-      />
-    );
-  }
+/** Tarjetas de los turnos del cliente (hasta 2). */
+export function TurnosCliente({ turnos, cliente }: { turnos: MiTurno[]; cliente: string }) {
+  return turnos.map((turno, i) => (
+    <TarjetaMiTurno
+      key={turno.id}
+      turnoId={turno.id}
+      titulo={i === 0 ? "Tu próximo turno" : "Tu otro turno"}
+      cuando={cuandoCorto(turno.inicio)}
+      barbero={turno.barbero_nombre}
+      servicio={textoServicio(turno.servicio_nombre, turno.servicio_precio)}
+      sede={SEDE}
+      puedeCancelar={turno.puede_cancelar}
+      whatsapp={whatsappTurno(cliente, turno)}
+    />
+  ));
+}
+
+/**
+ * Los turnos del cliente y, si todavía puede sacar otro, el acceso para
+ * hacerlo. Va en el carnet.
+ */
+export function TurnoCliente({ turnos, cliente }: { turnos: MiTurno[]; cliente: string }) {
+  return (
+    <div className="grid grid-cols-1 gap-3">
+      <TurnosCliente turnos={turnos} cliente={cliente} />
+      {turnos.length < TURNOS.maxTurnosPorCliente ? (
+        <LinkSacarTurno otro={turnos.length > 0} />
+      ) : null}
+    </div>
+  );
+}
+
+function LinkSacarTurno({ otro }: { otro: boolean }) {
   return (
     <Link
       href={RUTAS.turnos}
-      className={cn(
-        "group flex min-h-[4.5rem] items-center gap-4 rounded-xl border border-hierro bg-ebano p-4 transition-colors hover:border-oro/60 active:bg-ebano-claro",
-        className,
-      )}
+      className="group flex min-h-[4.5rem] items-center gap-4 rounded-xl border border-hierro bg-ebano p-4 transition-colors hover:border-oro/60 active:bg-ebano-claro"
     >
       <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-ebano-claro text-oro">
         <CalendarClock className="size-5" strokeWidth={1.75} aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-titulo text-xl text-marfil">Sacá turno</span>
+        <span className="block font-titulo text-xl text-marfil">
+          {otro ? "Sacá otro turno" : "Sacá turno"}
+        </span>
         <span className="block text-sm text-arena">Elegí barbero, día y horario.</span>
       </span>
       <ChevronRight

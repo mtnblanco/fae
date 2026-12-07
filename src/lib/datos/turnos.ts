@@ -18,7 +18,7 @@ export async function barberosConTurnos(): Promise<BarberoTurnos[]> {
   return data ?? [];
 }
 
-/** Horarios libres de un barbero (14 días, desde 1 h en adelante). */
+/** Horarios libres de un barbero (15 días, desde 1 h en adelante). */
 export async function horariosLibres(barberoId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("horarios_libres", { p_barbero: barberoId });
@@ -26,19 +26,16 @@ export async function horariosLibres(barberoId: string) {
   return data ?? [];
 }
 
-/** Próximo turno del cliente logueado, o null. */
-export async function miProximoTurno(): Promise<MiTurno | null> {
+/** Turnos activos del cliente logueado (hasta 2), del más próximo al más lejano. */
+export async function misTurnos(): Promise<MiTurno[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("mi_proximo_turno");
-  fallar(error, "No se pudo cargar tu turno");
-  const turno = data?.[0];
-  if (!turno) return null;
-  // Sin la migración de servicios, las dos columnas no vienen.
-  return {
+  const { data, error } = await supabase.rpc("mis_turnos");
+  fallar(error, "No se pudieron cargar tus turnos");
+  return (data ?? []).map((turno) => ({
     ...turno,
     servicio_nombre: turno.servicio_nombre ?? null,
     servicio_precio: aNumero(turno.servicio_precio),
-  };
+  }));
 }
 
 // ─── Servicios ──────────────────────────────────────────────────────────────

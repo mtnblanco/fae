@@ -9,7 +9,8 @@ import { archivoIcs } from "@/lib/turnos/ics";
 const ES_IOS = /iPhone|iPad|iPod/;
 
 /**
- * Descarga el próximo turno del cliente como .ics (con recordatorio 2 h antes).
+ * Descarga un turno del cliente (?id=, o el próximo) como .ics (con
+ * recordatorio 2 h antes).
  *
  * Los links llegan acá sin el atributo `download`, navegando en la misma
  * ventana (también en la app instalada, que así conserva la sesión):
@@ -19,8 +20,9 @@ const ES_IOS = /iPhone|iPad|iPod/;
  */
 export async function GET(request: Request) {
   const supabase = await createClient();
-  const { data } = await supabase.rpc("mi_proximo_turno");
-  const turno = data?.[0];
+  const id = new URL(request.url).searchParams.get("id");
+  const { data } = await supabase.rpc("mis_turnos");
+  const turno = data?.find((t) => t.id === id) ?? data?.[0];
   // Sin turno (lo cancelaron, o se venció la sesión): de vuelta a la app, no a
   // un texto suelto, que en la app instalada no tiene botón para volver.
   if (!turno) return NextResponse.redirect(new URL(RUTAS.turnos, request.url));
