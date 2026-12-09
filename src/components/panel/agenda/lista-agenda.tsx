@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { useAccionUnica } from "@/hooks/use-accion-unica";
 import { rutaCliente } from "@/lib/rutas";
 import { formatearTelefono, linkWhatsApp } from "@/lib/telefono";
+import { mensajeRecordatorio } from "@/lib/turnos/recordatorio";
 import { textoServicio } from "@/lib/turnos/servicios";
 import { cn } from "@/lib/utils";
 import { Hoja } from "./hoja";
@@ -41,7 +42,23 @@ export type FilaVista = {
   barberoId: string;
   /** Solo en la vista "Ambos". */
   barberoNombre: string | null;
+  /** Barbero del turno (siempre), para el recordatorio. */
+  atiende: string;
 };
+
+/** Link de WhatsApp al cliente con el recordatorio del turno ya escrito. */
+function linkRecordatorio(fila: FilaVista, dia: string) {
+  return linkWhatsApp(
+    fila.clienteTelefono ?? "",
+    mensajeRecordatorio({
+      cliente: fila.clienteNombre,
+      dia,
+      hora: fila.hora,
+      barbero: fila.atiende,
+      servicio: fila.servicioNombre,
+    }),
+  );
+}
 
 const primerNombre = (nombre: string | null) => (nombre ?? "").split(" ")[0] ?? "";
 
@@ -62,7 +79,7 @@ export function ListaAgenda({ filas, dia }: { filas: FilaVista[]; dia: string })
             <div className="numeros pt-3 text-right text-[0.9375rem] font-medium text-marfil">
               {f.hora}
             </div>
-            <Renglon fila={f} onAbrir={() => setAbierta(f)} />
+            <Renglon fila={f} dia={dia} onAbrir={() => setAbierta(f)} />
           </li>
         ))}
       </ol>
@@ -71,7 +88,7 @@ export function ListaAgenda({ filas, dia }: { filas: FilaVista[]; dia: string })
   );
 }
 
-function Renglon({ fila, onAbrir }: { fila: FilaVista; onAbrir: () => void }) {
+function Renglon({ fila, dia, onAbrir }: { fila: FilaVista; dia: string; onAbrir: () => void }) {
   const barbero = fila.barberoNombre ? (
     <span className="etiqueta shrink-0 rounded-full border border-hierro px-2 py-0.5 text-arena">
       {primerNombre(fila.barberoNombre)}
@@ -111,7 +128,7 @@ function Renglon({ fila, onAbrir }: { fila: FilaVista; onAbrir: () => void }) {
 
   const atendido = fila.estado === "atendido";
   const servicio = textoServicio(fila.servicioNombre, fila.servicioPrecio);
-  return (
+  const turno = (
     <button
       type="button"
       onClick={onAbrir}
@@ -138,6 +155,24 @@ function Renglon({ fila, onAbrir }: { fila: FilaVista; onAbrir: () => void }) {
       {barbero}
     </button>
   );
+  if (atendido || !fila.clienteTelefono) return turno;
+  // Recordatorio en un toque: abre el chat del cliente con el mensaje escrito.
+  return (
+    <div className="flex min-w-0 items-stretch gap-2">
+      <div className="grid min-w-0 flex-1">{turno}</div>
+      <a
+        href={linkRecordatorio(fila, dia)}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Enviar recordatorio por WhatsApp a ${fila.clienteNombre ?? "el cliente"}`}
+        title="Enviar recordatorio"
+        className="flex w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-oro/50 bg-ebano text-oro transition-colors hover:border-oro active:bg-ebano-claro"
+      >
+        <MessageCircle className="size-5" aria-hidden />
+        <span className="text-[0.6875rem] leading-none">Recordar</span>
+      </a>
+    </div>
+  );
 }
 
 function HojaFila({ fila, dia, onCerrar }: { fila: FilaVista; dia: string; onCerrar: () => void }) {
@@ -162,10 +197,10 @@ function HojaTurno({
   const telefono = fila.clienteTelefono ?? "";
   const cuando = `${dia} a las ${fila.hora}`;
   const servicio = textoServicio(fila.servicioNombre, fila.servicioPrecio);
-  const waRecordar = linkWhatsApp(
-    telefono,
-    `Hola ${nombre}, te escribo de FaeBarberShop por tu turno ${cuando}.`,
-  );
+  const reservado = fila.estado === "reservado";
+  const waEscribir = reservado
+    ? linkRecordatorio(fila, dia)
+    : linkWhatsApp(telefono, `Hola ${nombre}, te escribo de FaeBarberShop.`);
   const waCancelar = linkWhatsApp(
     telefono,
     `Hola ${nombre}, tuve que cancelar tu turno ${cuando}. ¿Te queda bien otro horario?`,
@@ -202,9 +237,9 @@ function HojaTurno({
     >
       <div className="grid grid-cols-1 gap-2.5">
         <Button asChild variant="oro" size="lg" className="h-12">
-          <a href={waRecordar} target="_blank" rel="noopener noreferrer">
+          <a href={waEscribir} target="_blank" rel="noopener noreferrer">
             <MessageCircle aria-hidden />
-            Escribir por WhatsApp
+            {reservado ? "Enviar recordatorio" : "Escribir por WhatsApp"}
           </a>
         </Button>
         <Button asChild variant="outline" size="lg" className="h-12">

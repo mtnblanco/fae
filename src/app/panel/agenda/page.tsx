@@ -103,6 +103,7 @@ export default async function PaginaAgenda({ searchParams }: PageProps<"/panel/a
         servicioPrecio: aNumero(f.servicio_precio),
         barberoId: mostrados[i]!.id,
         barberoNombre: ambos ? mostrados[i]!.nombre : null,
+        atiende: mostrados[i]!.nombre,
       })),
     )
     .sort((a, b) => aInstante(a.inicio).getTime() - aInstante(b.inicio).getTime());
